@@ -4,6 +4,9 @@
  */
 import { redirect, type LoaderFunctionArgs } from '@remix-run/cloudflare';
 import { MyFatoorahClient } from '~/lib/payments/myfatoorah';
+import { createScopedLogger } from '~/utils/logger';
+
+const logger = createScopedLogger('api.payment.callback');
 
 function getMyFatoorahConfig(env: Record<string, string>) {
   const apiKey = env.MYFATOORAH_API_KEY || process.env.MYFATOORAH_API_KEY;
@@ -33,7 +36,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     const status = await client.getPaymentStatus(paymentId, 'PaymentId');
 
     if (!status.IsSuccess) {
-      console.error('Payment status check failed:', status.Message);
+      logger.error('Payment status check failed:', status.Message);
       return redirect('/checkout?error=status_check_failed');
     }
 
@@ -50,7 +53,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
         planId = parsed.planId || 'pro';
         userId = parsed.userId || '';
       } catch (e) {
-        console.error('Failed to parse userDefinedField:', e);
+        logger.error('Failed to parse userDefinedField:', e);
       }
 
       // حفظ الاشتراك عبر API
@@ -69,7 +72,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
             }),
           });
         } catch (e) {
-          console.error('Failed to save subscription:', e);
+          logger.error('Failed to save subscription:', e);
         }
       }
 
@@ -80,7 +83,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
       return redirect(`/checkout?error=payment_${invoiceStatus.toLowerCase()}`);
     }
   } catch (error) {
-    console.error('Payment callback error:', error);
+    logger.error('Payment callback error:', error);
     return redirect('/checkout?error=callback_failed');
   }
 }

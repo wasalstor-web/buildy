@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from '@remix-run/react';
 import type { MetaFunction } from '@remix-run/cloudflare';
 import { useRequireAuth } from '~/lib/auth/useAuth';
+import { getSupabase } from '~/lib/supabase/client';
 import { DashboardLayout } from '~/components/layout/dashboard-layout';
 import { DashboardHeader } from '~/components/layout/sidebar';
 import {
@@ -53,9 +54,25 @@ export default function ProfilePage() {
   const handleSave = async () => {
     setSaving(true);
 
-    // TODO: Save to Supabase
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setSaving(false);
+    try {
+      const supabase = getSupabase();
+      const { error } = await supabase.from('profiles').upsert({
+        id: user.id,
+        name: formData.name || user.name,
+        bio: formData.bio,
+        website: formData.website,
+        location: formData.location,
+        updated_at: new Date().toISOString(),
+      });
+
+      if (error) {
+        console.error('Failed to save profile:', error.message);
+      }
+    } catch (err) {
+      console.error('Failed to save profile:', err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (

@@ -5,6 +5,9 @@
 import { json, type ActionFunctionArgs, type LoaderFunctionArgs } from '@remix-run/cloudflare';
 import { MyFatoorahClient, type PaymentRequest } from '~/lib/payments/myfatoorah';
 import { PLANS } from '~/lib/constants';
+import { createScopedLogger } from '~/utils/logger';
+
+const logger = createScopedLogger('api.payment');
 
 // GET /api/payment — يُرجع معلومات الـ endpoint فقط
 export async function loader(_: LoaderFunctionArgs) {
@@ -76,7 +79,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       const initResponse = await client.initiatePayment(finalPrice, 'SAR');
 
       if (!initResponse.IsSuccess) {
-        console.error('InitiatePayment failed:', initResponse.Message);
+        logger.error('InitiatePayment failed:', initResponse.Message);
         return json({ error: initResponse.Message }, { status: 400 });
       }
 
@@ -87,7 +90,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       const executeResponse = await client.executePayment(paymentRequest, paymentMethodId);
 
       if (!executeResponse.IsSuccess) {
-        console.error('ExecutePayment failed:', executeResponse.Message);
+        logger.error('ExecutePayment failed:', executeResponse.Message);
         return json({ error: executeResponse.Message }, { status: 400 });
       }
 
@@ -112,7 +115,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
     return json({ error: 'Invalid action' }, { status: 400 });
   } catch (error) {
-    console.error('Payment API error:', error);
+    logger.error('Payment API error:', error);
     return json({ error: error instanceof Error ? error.message : 'Payment failed' }, { status: 500 });
   }
 }

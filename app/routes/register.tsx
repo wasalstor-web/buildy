@@ -61,15 +61,22 @@ export async function action({ request }: ActionFunctionArgs) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  /*
-   * For now, just redirect to editor
-   * TODO: Implement actual Supabase auth
-   */
-  if (name && email && password) {
+  if (!name || !email || !password) {
+    return json({ error: 'يرجى ملء جميع الحقول' }, { status: 400 });
+  }
+
+  const { data, error } = await signUp(email, password, name);
+
+  if (error) {
+    return json({ error: error.message }, { status: 400 });
+  }
+
+  if (data?.session) {
     return redirect('/');
   }
 
-  return json({ error: 'يرجى ملء جميع الحقول' }, { status: 400 });
+  // Email confirmation may be required
+  return json({ success: true, message: 'تم إنشاء الحساب بنجاح. يرجى التحقق من بريدك الإلكتروني.' });
 }
 
 export default function RegisterPage() {

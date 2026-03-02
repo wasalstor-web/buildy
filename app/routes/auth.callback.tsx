@@ -28,7 +28,6 @@ export default function AuthCallback() {
           });
 
           if (error) {
-            console.error('Session error:', error);
             setStatus('error');
             setMessage('فشل في تسجيل الدخول');
             setTimeout(() => navigate('/login?error=session_failed'), 2000);
@@ -69,9 +68,9 @@ export default function AuthCallback() {
                     },
                     { onConflict: 'user_id' },
                   );
-                  console.log('✅ Admin role assigned');
-                } catch (e) {
-                  console.error('Failed to assign admin role:', e);
+                  // Admin role assigned successfully
+                } catch (_e) {
+                  // Failed to assign admin role - non-critical, continue
                 }
               }
             }
@@ -84,8 +83,7 @@ export default function AuthCallback() {
           setMessage('لم يتم العثور على جلسة');
           setTimeout(() => navigate('/login?error=no_session'), 2000);
         }
-      } catch (err) {
-        console.error('Auth callback error:', err);
+      } catch (_err) {
         setStatus('error');
         setMessage('حدث خطأ غير متوقع');
         setTimeout(() => navigate('/login?error=unknown'), 2000);

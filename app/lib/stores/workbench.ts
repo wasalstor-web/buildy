@@ -458,7 +458,17 @@ export class WorkbenchStore {
   }
 
   abortAllActions() {
-    // TODO: what do we wanna do and how do we wanna recover from this?
+    try {
+      for (const [, artifact] of Object.entries(this.artifacts.get())) {
+        try {
+          artifact.runner.abort();
+        } catch (error) {
+          console.error('Failed to abort action for artifact:', artifact.id, error);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to abort all actions:', error);
+    }
   }
 
   setReloadedMessages(messages: string[]) {
@@ -600,9 +610,11 @@ export class WorkbenchStore {
     }
   }
 
+  static readonly ACTION_THROTTLE_MS = 100;
+
   actionStreamSampler = createSampler(async (data: ActionCallbackData, isStreaming: boolean = false) => {
     return await this._runAction(data, isStreaming);
-  }, 100); // TODO: remove this magic number to have it configurable
+  }, WorkbenchStore.ACTION_THROTTLE_MS);
 
   #getArtifact(id: string) {
     const artifacts = this.artifacts.get();
